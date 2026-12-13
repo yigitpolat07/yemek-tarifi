@@ -13,6 +13,9 @@
     <nav>
       <a href="index.html">Tarifler</a>
       <a href="malzemelerim.html">Elimdekilerle Ne Yapabilirim?</a>
+      <a href="rapor.html">Rapor</a>
+      <a href="tarif-ekle.html">Tarif Ekle</a>
+      <a href="giris.html" id="girisLinki">Giriş</a>
     </nav>
   </header>
 
@@ -20,12 +23,36 @@
     <p class="mesaj">Tarif yükleniyor...</p>
   </main>
 
+  <main class="dar" id="duzenleBolumu" hidden>
+    <h3>Bu tarif senin: düzenle ya da sil</h3>
+    <form id="duzenleForm">
+      <label>Tarifin adı <input type="text" id="ad" required></label>
+      <label>Kısa açıklama <input type="text" id="aciklama"></label>
+      <div class="ikili">
+        <label>Süre (dakika) <input type="number" id="sure" min="1" required></label>
+        <label>Kaç kişilik <input type="number" id="porsiyon" min="1" required></label>
+      </div>
+      <label>Zorluk
+        <select id="zorluk">
+          <option>Kolay</option>
+          <option>Orta</option>
+          <option>Zor</option>
+        </select>
+      </label>
+      <div class="butonlar">
+        <button class="ana" type="submit">Değişiklikleri kaydet</button>
+        <button type="button" id="silButonu">Tarifi sil</button>
+      </div>
+    </form>
+    <p id="mesaj" class="mesaj"></p>
+  </main>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="baglanti.js"></script>
   <script>
-    async function yukle() {
-      const id = Number(new URLSearchParams(location.search).get("id"));
+    const id = Number(new URLSearchParams(location.search).get("id"));
 
+    async function yukle() {
       const tarifCevap = await db.from("tarifler").select("*, kategoriler(ad)").eq("id", id).single();
       const malzemeCevap = await db.from("tarif_malzeme").select("miktar, malzemeler(ad)").eq("tarif_id", id);
       const adimCevap = await db.from("adimlar").select("*").eq("tarif_id", id).order("sira");
@@ -58,7 +85,47 @@
 
         <p><a href="index.html">← Tüm tarifler</a></p>
       `;
+
+      const kullanici = await kullaniciyiAl();
+      if (kullanici && tarif.ekleyen === kullanici.id) {
+        document.getElementById("ad").value = tarif.ad;
+        document.getElementById("aciklama").value = tarif.aciklama ?? "";
+        document.getElementById("sure").value = tarif.sure;
+        document.getElementById("porsiyon").value = tarif.porsiyon;
+        document.getElementById("zorluk").value = tarif.zorluk;
+        document.getElementById("duzenleBolumu").hidden = false;
+      }
     }
+
+    document.getElementById("duzenleForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const cevap = await db.from("tarifler").update({
+        ad: document.getElementById("ad").value.trim(),
+        aciklama: document.getElementById("aciklama").value.trim(),
+        sure: Number(document.getElementById("sure").value),
+        porsiyon: Number(document.getElementById("porsiyon").value),
+        zorluk: document.getElementById("zorluk").value
+      }).eq("id", id);
+
+      if (cevap.error) {
+        document.getElementById("mesaj").textContent = "Kaydedilemedi: " + cevap.error.message;
+        return;
+      }
+      location.reload();
+    });
+
+    document.getElementById("silButonu").addEventListener("click", async () => {
+      if (!confirm("Bu tarifi silmek istediğine emin misin?")) return;
+
+      const cevap = await db.from("tarifler").delete().eq("id", id);
+
+      if (cevap.error) {
+        document.getElementById("mesaj").textContent = "Silinemedi: " + cevap.error.message;
+        return;
+      }
+      location.href = "index.html";
+    });
 
     yukle();
   </script>

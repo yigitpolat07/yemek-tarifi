@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Giriş</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap">
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <header>
+    <h1>Yemek Tarifleri</h1>
+    <nav>
+      <a href="index.html">Tarifler</a>
+      <a href="malzemelerim.html">Elimdekilerle Ne Yapabilirim?</a>
+      <a href="rapor.html">Rapor</a>
+      <a href="tarif-ekle.html">Tarif Ekle</a>
+      <a href="giris.html" id="girisLinki">Giriş</a>
+    </nav>
+  </header>
+
+  <main class="dar">
+    <h2>Giriş yap ya da kayıt ol</h2>
+    <p class="bilgi">Tarif eklemek, kendi tarifini düzenlemek ve silmek için giriş yapmalısın.</p>
+
+    <form id="form">
+      <label>E-posta <input type="email" id="eposta" required></label>
+      <label>Şifre (en az 6 karakter) <input type="password" id="sifre" minlength="6" required></label>
+      <div class="butonlar">
+        <button class="ana" type="submit" id="girisButonu">Giriş yap</button>
+        <button type="button" id="kayitButonu">Kayıt ol</button>
+      </div>
+    </form>
+
+    <p id="mesaj" class="mesaj"></p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="baglanti.js"></script>
+  <script>
+    const mesaj = document.getElementById("mesaj");
+
+    function bilgileriAl() {
+      return {
+        email: document.getElementById("eposta").value.trim(),
+        password: document.getElementById("sifre").value
+      };
+    }
+
+    document.getElementById("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const cevap = await db.auth.signInWithPassword(bilgileriAl());
+
+      if (cevap.error) {
+        mesaj.textContent = "Giriş yapılamadı: e-posta ya da şifre yanlış, ya da e-postanı henüz onaylamadın.";
+        return;
+      }
+      location.href = "tarif-ekle.html";
+    });
+
+    document.getElementById("kayitButonu").addEventListener("click", async () => {
+      const form = document.getElementById("form");
+      if (!form.reportValidity()) return;
+
+      const cevap = await db.auth.signUp({
+        ...bilgileriAl(),
+        options: { emailRedirectTo: location.href.replace("giris.html", "index.html") }
+      });
+
+      if (cevap.error) {
+        mesaj.textContent = "Kayıt olunamadı: " + cevap.error.message;
+        return;
+      }
+      mesaj.textContent = "Kayıt tamam! E-postana gelen onay linkine tıkla, sonra buradan giriş yap.";
+    });
+  </script>
+</body>
+</html>

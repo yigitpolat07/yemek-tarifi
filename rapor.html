@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rapor</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap">
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <header>
+    <h1>Yemek Tarifleri</h1>
+    <nav>
+      <a href="index.html">Tarifler</a>
+      <a href="malzemelerim.html">Elimdekilerle Ne Yapabilirim?</a>
+      <a href="rapor.html">Rapor</a>
+      <a href="tarif-ekle.html">Tarif Ekle</a>
+      <a href="giris.html" id="girisLinki">Giriş</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Kategorilere göre tarifler</h2>
+    <p class="bilgi">Kaynak: v_kategori_raporu</p>
+    <table>
+      <thead>
+        <tr><th>Kategori</th><th>Tarif</th><th>Ort. süre</th><th>En kısa</th><th>En uzun</th></tr>
+      </thead>
+      <tbody id="kategoriTablosu"></tbody>
+    </table>
+
+    <h2>En çok kullanılan 10 malzeme</h2>
+    <p class="bilgi">Kaynak: v_populer_malzemeler</p>
+    <div id="malzemeCubuklari"></div>
+
+    <h2>Zorluğa göre dağılım</h2>
+    <p class="bilgi">Kaynak: v_zorluk_dagilimi</p>
+    <div id="zorlukCubuklari"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="baglanti.js"></script>
+  <script>
+    function cubuklar(satirlar, etiket) {
+      const enBuyuk = Math.max(...satirlar.map((s) => s.tarif_sayisi));
+      return satirlar.map((s) => `
+        <div class="cubuk-satir">
+          <span class="cubuk-ad">${yazi(s[etiket])}</span>
+          <span class="cubuk"><span style="width:${(s.tarif_sayisi / enBuyuk) * 100}%"></span></span>
+          <span class="cubuk-sayi">${s.tarif_sayisi}</span>
+        </div>
+      `).join("");
+    }
+
+    async function yukle() {
+      const kategori = await db.from("v_kategori_raporu").select("*").order("tarif_sayisi", { ascending: false });
+      document.getElementById("kategoriTablosu").innerHTML = kategori.data.map((k) => `
+        <tr>
+          <td>${yazi(k.kategori)}</td>
+          <td>${k.tarif_sayisi}</td>
+          <td>${k.ortalama_sure} dk</td>
+          <td>${k.en_kisa_sure} dk</td>
+          <td>${k.en_uzun_sure} dk</td>
+        </tr>
+      `).join("");
+
+      const malzeme = await db.from("v_populer_malzemeler").select("*").order("tarif_sayisi", { ascending: false }).limit(10);
+      document.getElementById("malzemeCubuklari").innerHTML = cubuklar(malzeme.data, "malzeme");
+
+      const zorluk = await db.from("v_zorluk_dagilimi").select("*").order("tarif_sayisi", { ascending: false });
+      document.getElementById("zorlukCubuklari").innerHTML = cubuklar(zorluk.data, "zorluk");
+    }
+
+    yukle();
+  </script>
+</body>
+</html>

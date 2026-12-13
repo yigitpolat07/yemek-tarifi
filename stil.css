@@ -110,3 +110,27 @@ button.secili, button.ana { background: var(--domates); color: #fff; }
 ol li, ul li { margin-bottom: 8px; }
 
 .mesaj { color: var(--soluk); padding: 20px 0; }
+
+.dar { max-width: 640px; }
+
+form label { display: block; margin-bottom: 14px; font-weight: 700; }
+form input, form select, form textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  font: inherit;
+  font-weight: 400;
+  border: 2px solid var(--cizgi);
+  border-radius: 10px;
+  background: #fff;
+}
+.ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+table { width: 100%; border-collapse: collapse; background: var(--kart); }
+th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--cizgi); }
+
+.cubuk-satir { display: grid; grid-template-columns: 120px 1fr 40px; gap: 10px; align-items: center; margin-bottom: 8px; }
+.cubuk { background: var(--cizgi); border-radius: 999px; height: 14px; overflow: hidden; }
+.cubuk span { display: block; height: 100%; background: var(--domates); }
+.cubuk-sayi { font-weight: 700; }

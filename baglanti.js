@@ -8,3 +8,25 @@ function yazi(deger) {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[h]);
 }
+
+async function kullaniciyiAl() {
+  const cevap = await db.auth.getUser();
+  return cevap.data.user;
+}
+
+async function menuyuGuncelle() {
+  const kullanici = await kullaniciyiAl();
+  const link = document.getElementById("girisLinki");
+
+  if (kullanici && link) {
+    link.textContent = "Çıkış";
+    link.href = "#";
+    link.addEventListener("click", async (e) => {
+      e.preventDefault();
+      await db.auth.signOut();
+      location.href = "index.html";
+    });
+  }
+}
+
+menuyuGuncelle();
