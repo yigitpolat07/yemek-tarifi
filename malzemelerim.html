@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elimdekilerle Ne Yapabilirim?</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap">
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <header>
+    <h1>Yemek Tarifleri</h1>
+    <nav>
+      <a href="index.html">Tarifler</a>
+      <a href="malzemelerim.html">Elimdekilerle Ne Yapabilirim?</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Elimde hangi malzemeler var?</h2>
+
+    <div class="satir">
+      <input type="text" id="malzemeKutusu" list="malzemeListesi" placeholder="Malzeme yaz (ör. yumurta)">
+      <button id="ekle">Ekle</button>
+    </div>
+    <datalist id="malzemeListesi"></datalist>
+
+    <div class="secilenler" id="secilenler"></div>
+
+    <label>
+      <input type="checkbox" id="temeller" checked>
+      Tuz, su, sıvı yağ ve karabiber evde var say
+    </label>
+
+    <div class="butonlar">
+      <button class="ana" id="ara">Ne yapabilirim?</button>
+    </div>
+
+    <div id="sonuclar"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="baglanti.js"></script>
+  <script>
+    let tumMalzemeler = [];
+    let secilenler = [];
+    const temelMalzemeler = ["tuz", "su", "sıvı yağ", "karabiber"];
+
+    async function yukle() {
+      const cevap = await db.from("malzemeler").select("*").order("ad");
+      tumMalzemeler = cevap.data;
+
+      document.getElementById("malzemeListesi").innerHTML =
+        tumMalzemeler.map((m) => `<option value="${yazi(m.ad)}">`).join("");
+    }
+
+    function malzemeEkle() {
+      const kutu = document.getElementById("malzemeKutusu");
+      const yazilan = kutu.value.trim().toLocaleLowerCase("tr");
+      const malzeme = tumMalzemeler.find((m) => m.ad === yazilan);
+
+      if (malzeme && !secilenler.some((s) => s.id === malzeme.id)) {
+        secilenler.push(malzeme);
+        secilenleriGoster();
+      }
+
+      kutu.value = "";
+      kutu.focus();
+    }
+
+    function secilenleriGoster() {
+      const kutu = document.getElementById("secilenler");
+      kutu.innerHTML = secilenler.map((m) =>
+        `<span>${yazi(m.ad)}<button data-id="${m.id}" aria-label="${yazi(m.ad)} kaldır">×</button></span>`
+      ).join("");
+
+      kutu.querySelectorAll("button").forEach((buton) => {
+        buton.addEventListener("click", () => {
+          secilenler = secilenler.filter((m) => m.id !== Number(buton.dataset.id));
+          secilenleriGoster();
+        });
+      });
+    }
+
+    async function ara() {
+      let idler = secilenler.map((m) => m.id);
+
+      if (document.getElementById("temeller").checked) {
+        tumMalzemeler
+          .filter((m) => temelMalzemeler.includes(m.ad))
+          .forEach((m) => idler.push(m.id));
+      }
+
+      const cevap = await db.rpc("tarif_eslestir", { secilenler: idler });
+      const sonuclar = document.getElementById("sonuclar");
+
+      if (cevap.error) {
+        sonuclar.innerHTML = '<p class="mesaj">Bir hata oldu, tekrar dene.</p>';
+        return;
+      }
+
+      const tarifler = cevap.data.map((t) => ({ ...t, eksik: t.toplam - t.olan }));
+      const hemen = tarifler.filter((t) => t.eksik === 0);
+      const azKaldi = tarifler.filter((t) => t.eksik === 1 || t.eksik === 2);
+
+      hemen.sort((a, b) => a.ad.localeCompare(b.ad, "tr"));
+      azKaldi.sort((a, b) => a.eksik - b.eksik);
+
+      if (hemen.length === 0 && azKaldi.length === 0) {
+        sonuclar.innerHTML = '<p class="mesaj">Bu malzemelerle bir tarif bulamadık. Biraz daha malzeme ekle.</p>';
+        return;
+      }
+
+      sonuclar.innerHTML = `
+        <h2>Hemen yapabilirsin (${hemen.length})</h2>
+        <div class="kartlar">${hemen.map(kart).join("") || '<p class="mesaj">Henüz yok.</p>'}</div>
+        <h2>Az kaldı: 1-2 malzeme eksik (${azKaldi.length})</h2>
+        <div class="kartlar">${azKaldi.map(kart).join("") || '<p class="mesaj">Henüz yok.</p>'}</div>
+      `;
+    }
+
+    function kart(t) {
+      return `
+        <a class="kart" href="tarif.html?id=${t.id}">
+          <h3>${yazi(t.ad)}</h3>
+          <span class="bilgi">${t.sure} dk · ${t.olan}/${t.toplam} malzeme var</span>
+          ${t.eksik === 0
+            ? '<p class="tam">Tüm malzemeler var</p>'
+            : `<p class="eksik">Eksik: ${yazi(t.eksikler)}</p>`}
+        </a>
+      `;
+    }
+
+    document.getElementById("ekle").addEventListener("click", malzemeEkle);
+    document.getElementById("malzemeKutusu").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") malzemeEkle();
+    });
+    document.getElementById("ara").addEventListener("click", ara);
+
+    yukle();
+  </script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yemek Tarifleri</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap">
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <header>
+    <h1>Yemek Tarifleri</h1>
+    <nav>
+      <a href="index.html">Tarifler</a>
+      <a href="malzemelerim.html">Elimdekilerle Ne Yapabilirim?</a>
+    </nav>
+  </header>
+
+  <main>
+    <input type="text" id="arama" placeholder="Tarif ara... (ör. çorba, köfte)">
+    <div class="butonlar" id="kategoriler"></div>
+    <div class="kartlar" id="tarifler"><p class="mesaj">Tarifler yükleniyor...</p></div>
+    <div class="butonlar"><button id="dahaFazla" hidden>Daha fazla göster</button></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="baglanti.js"></script>
+  <script>
+    let tumTarifler = [];
+    let kategoriAdlari = {};
+    let seciliKategori = null;
+    let gosterilecek = 12;
+
+    async function yukle() {
+      const kategoriCevap = await db.from("kategoriler").select("*").order("id");
+      const tarifCevap = await db.from("tarifler").select("*").order("ad");
+
+      if (kategoriCevap.error || tarifCevap.error) {
+        document.getElementById("tarifler").innerHTML = '<p class="mesaj">Tarifler yüklenemedi.</p>';
+        return;
+      }
+
+      tumTarifler = tarifCevap.data.sort((a, b) => a.ad.localeCompare(b.ad, "tr"));
+      kategoriCevap.data.forEach((k) => { kategoriAdlari[k.id] = k.ad; });
+
+      kategoriButonlari(kategoriCevap.data);
+      tarifleriGoster();
+    }
+
+    function kategoriButonlari(kategoriler) {
+      const kutu = document.getElementById("kategoriler");
+      kutu.innerHTML =
+        '<button class="secili" data-id="">Hepsi</button>' +
+        kategoriler.map((k) => `<button data-id="${k.id}">${yazi(k.ad)}</button>`).join("");
+
+      kutu.querySelectorAll("button").forEach((buton) => {
+        buton.addEventListener("click", () => {
+          kutu.querySelectorAll("button").forEach((b) => b.classList.remove("secili"));
+          buton.classList.add("secili");
+          seciliKategori = buton.dataset.id ? Number(buton.dataset.id) : null;
+          gosterilecek = 12;
+          tarifleriGoster();
+        });
+      });
+    }
+
+    function tarifleriGoster() {
+      const aranan = document.getElementById("arama").value.toLocaleLowerCase("tr");
+
+      const liste = tumTarifler.filter((t) => {
+        const adUyuyor = t.ad.toLocaleLowerCase("tr").includes(aranan);
+        const kategoriUyuyor = seciliKategori === null || t.kategori_id === seciliKategori;
+        return adUyuyor && kategoriUyuyor;
+      });
+
+      const kutu = document.getElementById("tarifler");
+
+      if (liste.length === 0) {
+        kutu.innerHTML = '<p class="mesaj">Aradığın tarif bulunamadı.</p>';
+      } else {
+        kutu.innerHTML = liste.slice(0, gosterilecek).map((t) => `
+          <a class="kart" href="tarif.html?id=${t.id}">
+            <span class="etiket">${yazi(kategoriAdlari[t.kategori_id])}</span>
+            <h3>${yazi(t.ad)}</h3>
+            <p>${yazi(t.aciklama)}</p>
+            <span class="bilgi">${t.sure} dk · ${t.porsiyon} kişilik · ${yazi(t.zorluk)}</span>
+          </a>
+        `).join("");
+      }
+
+      document.getElementById("dahaFazla").hidden = liste.length <= gosterilecek;
+    }
+
+    document.getElementById("arama").addEventListener("input", () => {
+      gosterilecek = 12;
+      tarifleriGoster();
+    });
+
+    document.getElementById("dahaFazla").addEventListener("click", () => {
+      gosterilecek += 12;
+      tarifleriGoster();
+    });
+
+    yukle();
+  </script>
+</body>
+</html>

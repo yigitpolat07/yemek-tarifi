@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tarif</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap">
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <header>
+    <h1>Yemek Tarifleri</h1>
+    <nav>
+      <a href="index.html">Tarifler</a>
+      <a href="malzemelerim.html">Elimdekilerle Ne Yapabilirim?</a>
+    </nav>
+  </header>
+
+  <main id="sayfa">
+    <p class="mesaj">Tarif yükleniyor...</p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="baglanti.js"></script>
+  <script>
+    async function yukle() {
+      const id = Number(new URLSearchParams(location.search).get("id"));
+
+      const tarifCevap = await db.from("tarifler").select("*, kategoriler(ad)").eq("id", id).single();
+      const malzemeCevap = await db.from("tarif_malzeme").select("miktar, malzemeler(ad)").eq("tarif_id", id);
+      const adimCevap = await db.from("adimlar").select("*").eq("tarif_id", id).order("sira");
+
+      const sayfa = document.getElementById("sayfa");
+
+      if (tarifCevap.error) {
+        sayfa.innerHTML = '<p class="mesaj">Tarif bulunamadı. <a href="index.html">Tariflere dön</a></p>';
+        return;
+      }
+
+      const tarif = tarifCevap.data;
+      document.title = tarif.ad;
+
+      sayfa.innerHTML = `
+        <span class="etiket">${yazi(tarif.kategoriler.ad)}</span>
+        <h2>${yazi(tarif.ad)}</h2>
+        <p>${yazi(tarif.aciklama)}</p>
+        <p class="bilgi">${tarif.sure} dakika · ${tarif.porsiyon} kişilik · ${yazi(tarif.zorluk)}</p>
+
+        <h3>Malzemeler</h3>
+        <ul>
+          ${malzemeCevap.data.map((m) => `<li>${yazi(m.miktar)} ${yazi(m.malzemeler.ad)}</li>`).join("")}
+        </ul>
+
+        <h3>Yapılışı</h3>
+        <ol>
+          ${adimCevap.data.map((a) => `<li>${yazi(a.aciklama)}</li>`).join("")}
+        </ol>
+
+        <p><a href="index.html">← Tüm tarifler</a></p>
+      `;
+    }
+
+    yukle();
+  </script>
+</body>
+</html>
