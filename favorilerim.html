@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Favorilerim</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap">
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <header>
+    <h1>Yemek Tarifleri</h1>
+    <nav>
+      <a href="index.html">Tarifler</a>
+      <a href="malzemelerim.html">Elimdekilerle Ne Yapabilirim?</a>
+      <a href="rapor.html">Rapor</a>
+      <a href="tarif-ekle.html">Tarif Ekle</a>
+      <a href="favorilerim.html">Favorilerim</a>
+      <a href="giris.html" id="girisLinki">Giriş</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>♥ Favori tariflerim</h2>
+    <p id="mesaj" class="mesaj" hidden></p>
+    <div class="kartlar" id="favoriler"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="baglanti.js"></script>
+  <script>
+    async function yukle() {
+      const kullanici = await kullaniciyiAl();
+      const mesaj = document.getElementById("mesaj");
+
+      if (!kullanici) {
+        mesaj.innerHTML = 'Favorilerini görmek için önce <a href="giris.html">giriş yapmalısın</a>.';
+        mesaj.hidden = false;
+        return;
+      }
+
+      const cevap = await db.from("favoriler").select("id, tarifler(id, ad, aciklama, sure)");
+
+      if (cevap.data.length === 0) {
+        mesaj.textContent = 'Henüz favori tarifin yok. Bir tarifin sayfasında "Favorilere ekle"ye bas.';
+        mesaj.hidden = false;
+      }
+
+      document.getElementById("favoriler").innerHTML = cevap.data.map((f) => `
+        <div class="kart">
+          <h3><a href="tarif.html?id=${f.tarifler.id}">${yazi(f.tarifler.ad)}</a></h3>
+          <p>${yazi(f.tarifler.aciklama)}</p>
+          <span class="bilgi">${f.tarifler.sure} dk</span>
+          <div class="butonlar"><button class="cikar" data-id="${f.id}">Favorilerden çıkar</button></div>
+        </div>
+      `).join("");
+
+      document.querySelectorAll(".cikar").forEach((buton) => {
+        buton.addEventListener("click", async () => {
+          await db.from("favoriler").delete().eq("id", Number(buton.dataset.id));
+          yukle();
+        });
+      });
+    }
+
+    yukle();
+  </script>
+</body>
+</html>

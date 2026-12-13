@@ -15,7 +15,7 @@
       <a href="malzemelerim.html">Elimdekilerle Ne Yapabilirim?</a>
       <a href="rapor.html">Rapor</a>
       <a href="tarif-ekle.html">Tarif Ekle</a>
-      <a href="listelerim.html">Listelerim</a>
+      <a href="favorilerim.html">Favorilerim</a>
       <a href="giris.html" id="girisLinki">Giriş</a>
     </nav>
   </header>
@@ -73,7 +73,7 @@
         <h2>${yazi(tarif.ad)}</h2>
         <p>${yazi(tarif.aciklama)}</p>
         <p class="bilgi">${tarif.sure} dakika · ${tarif.porsiyon} kişilik · ${yazi(tarif.zorluk)}</p>
-        <div class="butonlar" id="listeButonlari"></div>
+        <div class="butonlar" id="favoriKutusu"></div>
 
         <h3>Malzemeler</h3>
         <ul>
@@ -89,7 +89,7 @@
       `;
 
       const kullanici = await kullaniciyiAl();
-      listeButonlariniGoster(kullanici);
+      favoriButonunuGoster(kullanici);
 
       if (kullanici && tarif.ekleyen === kullanici.id) {
         document.getElementById("ad").value = tarif.ad;
@@ -101,38 +101,29 @@
       }
     }
 
-    async function listeButonlariniGoster(kullanici) {
-      const kutu = document.getElementById("listeButonlari");
+    async function favoriButonunuGoster(kullanici) {
+      const kutu = document.getElementById("favoriKutusu");
 
       if (!kullanici) {
-        kutu.innerHTML = '<a href="giris.html">Favorilere ya da yapılacaklara eklemek için giriş yap</a>';
+        kutu.innerHTML = '<a href="giris.html">Favorilere eklemek için giriş yap</a>';
         return;
       }
 
-      const cevap = await db.from("listelerim").select("liste").eq("tarif_id", id);
-      const favoriMi = cevap.data.some((s) => s.liste === "favori");
-      const yapilacakMi = cevap.data.some((s) => s.liste === "yapilacak");
+      const cevap = await db.from("favoriler").select("id").eq("tarif_id", id);
+      const favoriMi = cevap.data.length > 0;
 
-      kutu.innerHTML = `
-        <button id="favoriButonu" class="${favoriMi ? "secili" : ""}">
-          ${favoriMi ? "♥ Favorilerde" : "♡ Favorilere ekle"}
-        </button>
-        <button id="yapilacakButonu" class="${yapilacakMi ? "secili" : ""}">
-          ${yapilacakMi ? "✓ Yapılacaklarda" : "+ Yapılacaklara ekle"}
-        </button>
-      `;
+      kutu.innerHTML = favoriMi
+        ? '<button id="favoriButonu" class="secili">♥ Favorilerde</button>'
+        : '<button id="favoriButonu">♡ Favorilere ekle</button>';
 
-      document.getElementById("favoriButonu").addEventListener("click", () => listeyiDegistir("favori", favoriMi, kullanici));
-      document.getElementById("yapilacakButonu").addEventListener("click", () => listeyiDegistir("yapilacak", yapilacakMi, kullanici));
-    }
-
-    async function listeyiDegistir(liste, listedeMi, kullanici) {
-      if (listedeMi) {
-        await db.from("listelerim").delete().eq("tarif_id", id).eq("liste", liste);
-      } else {
-        await db.from("listelerim").insert({ tarif_id: id, liste: liste });
-      }
-      listeButonlariniGoster(kullanici);
+      document.getElementById("favoriButonu").addEventListener("click", async () => {
+        if (favoriMi) {
+          await db.from("favoriler").delete().eq("tarif_id", id);
+        } else {
+          await db.from("favoriler").insert({ tarif_id: id });
+        }
+        favoriButonunuGoster(kullanici);
+      });
     }
 
     document.getElementById("duzenleForm").addEventListener("submit", async (e) => {
