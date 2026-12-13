@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Listelerim</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap">
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <header>
+    <h1>Yemek Tarifleri</h1>
+    <nav>
+      <a href="index.html">Tarifler</a>
+      <a href="malzemelerim.html">Elimdekilerle Ne Yapabilirim?</a>
+      <a href="rapor.html">Rapor</a>
+      <a href="tarif-ekle.html">Tarif Ekle</a>
+      <a href="listelerim.html">Listelerim</a>
+      <a href="giris.html" id="girisLinki">Giriş</a>
+    </nav>
+  </header>
+
+  <main>
+    <p id="girisUyarisi" class="mesaj" hidden>Listelerini görmek için önce <a href="giris.html">giriş yapmalısın</a>.</p>
+
+    <div id="listeler" hidden>
+      <h2>♥ Favori tariflerim</h2>
+      <div class="kartlar" id="favoriler"></div>
+
+      <h2>✓ Yapılacak tariflerim</h2>
+      <div class="kartlar" id="yapilacaklar"></div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="baglanti.js"></script>
+  <script>
+    async function yukle() {
+      const kullanici = await kullaniciyiAl();
+
+      if (!kullanici) {
+        document.getElementById("girisUyarisi").hidden = false;
+        return;
+      }
+
+      const cevap = await db.from("listelerim").select("id, liste, tarifler(id, ad, aciklama, sure)");
+
+      const favoriler = cevap.data.filter((s) => s.liste === "favori");
+      const yapilacaklar = cevap.data.filter((s) => s.liste === "yapilacak");
+
+      document.getElementById("favoriler").innerHTML =
+        favoriler.map(kart).join("") || '<p class="mesaj">Henüz favori tarifin yok. Bir tarifin sayfasında "Favorilere ekle"ye bas.</p>';
+
+      document.getElementById("yapilacaklar").innerHTML =
+        yapilacaklar.map(kart).join("") || '<p class="mesaj">Yapılacak listen boş. Bir tarifin sayfasında "Yapılacaklara ekle"ye bas.</p>';
+
+      document.querySelectorAll(".cikar").forEach((buton) => {
+        buton.addEventListener("click", async () => {
+          await db.from("listelerim").delete().eq("id", Number(buton.dataset.id));
+          yukle();
+        });
+      });
+
+      document.getElementById("listeler").hidden = false;
+    }
+
+    function kart(satir) {
+      const t = satir.tarifler;
+      return `
+        <div class="kart">
+          <h3><a href="tarif.html?id=${t.id}">${yazi(t.ad)}</a></h3>
+          <p>${yazi(t.aciklama)}</p>
+          <span class="bilgi">${t.sure} dk</span>
+          <div class="butonlar"><button class="cikar" data-id="${satir.id}">Listeden çıkar</button></div>
+        </div>
+      `;
+    }
+
+    yukle();
+  </script>
+</body>
+</html>
