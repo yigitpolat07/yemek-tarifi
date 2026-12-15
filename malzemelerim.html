@@ -29,6 +29,7 @@
     </div>
     <datalist id="malzemeListesi"></datalist>
 
+    <p class="mesaj" id="malzemeMesaji" hidden></p>
     <div class="secilenler" id="secilenler"></div>
 
     <label>
@@ -62,8 +63,20 @@
       const kutu = document.getElementById("malzemeKutusu");
       const yazilan = kutu.value.trim().toLocaleLowerCase("tr");
       const malzeme = tumMalzemeler.find((m) => m.ad === yazilan);
+      const mesaj = document.getElementById("malzemeMesaji");
+      mesaj.hidden = true;
 
-      if (malzeme && !secilenler.some((s) => s.id === malzeme.id)) {
+      if (yazilan === "") {
+        return;
+      }
+
+      if (!malzeme) {
+        mesaj.textContent = `"${kutu.value.trim()}" listede yok. Yazarken çıkan önerilerden birini seç.`;
+        mesaj.hidden = false;
+      } else if (secilenler.some((s) => s.id === malzeme.id)) {
+        mesaj.textContent = `"${malzeme.ad}" zaten seçili.`;
+        mesaj.hidden = false;
+      } else {
         secilenler.push(malzeme);
         secilenleriGoster();
       }

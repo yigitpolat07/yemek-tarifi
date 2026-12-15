@@ -54,6 +54,11 @@
     const id = Number(new URLSearchParams(location.search).get("id"));
 
     async function yukle() {
+      if (!Number.isInteger(id) || id < 1) {
+        document.getElementById("sayfa").innerHTML = '<p class="mesaj">Tarif bulunamadı. <a href="index.html">Tariflere dön</a></p>';
+        return;
+      }
+
       const tarifCevap = await db.from("tarifler").select("*, kategoriler(ad)").eq("id", id).single();
       const malzemeCevap = await db.from("tarif_malzeme").select("miktar, malzemeler(ad)").eq("tarif_id", id);
       const adimCevap = await db.from("adimlar").select("*").eq("tarif_id", id).order("sira");
